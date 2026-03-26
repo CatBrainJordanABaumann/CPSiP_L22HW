@@ -2,6 +2,7 @@ import requests
 import pandas as pd
 import streamlit as st
 import plotly.express as px
+import os
 
 
 @st.cache_data
@@ -10,11 +11,7 @@ def fetch_data(api_url):
     return response.json()
 
 
-owm_api_key = "NULL API KEY"
-
-with open(".secrets/open_weather_app_api_key.txt") as omw_api_key_file:
-    omw_api_key = omw_api_key_file.read()
-
+owm_api_key = os.getenv("OPEN_WEATHER_APP_API_KEY")
 
 st.header("Trip Data Planner")
 
@@ -43,7 +40,7 @@ if st.button("View Data"):
         lon = lon1 + interpolation + (lon2 - lon1)
 
         url = "https://api.openweathermap.org/data/2.5/weather?"\
-            f"lat={lat}&lon={lon}&format={format}&appid={omw_api_key}"
+            f"lat={lat}&lon={lon}&format={format}&appid={owm_api_key}"
         data = fetch_data(url)
         raw_data.append((lat, lon, interpolation, data))
 
