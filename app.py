@@ -5,33 +5,36 @@ import plotly.express as px
 import os
 
 
+# Reads and returns data from a url
 @st.cache_data
 def fetch_data(api_url):
     response = requests.get(api_url)
     return response.json()
 
 
-owm_api_key = os.getenv("OPEN_WEATHER_APP_API_KEY")
+# Displays and reads input from user for the upper portion of the app
+def upper_display():
+    st.header("Trip Data Planner")
 
-st.header("Trip Data Planner")
+    lat1 = st.number_input("Start Latitude,  decimal (from  -90 to  90)",
+        value= 28.148077255564807) or 28.148077255564807
+    lon1 = st.number_input("Start Longitude, decimal (from -180 to 180)",
+        value= -81.84834377470216) or -81.84834377470216
+    lat2 = st.number_input("End Latitude,    decimal (from  -90 to  90)",
+        value= 30.43504717384133) or 30.43504717384133
+    lon2 = st.number_input("End Longitude,   decimal (from -180 to 180)",
+        value= -84.31783490345967) or -84.31783490345967
+
+    precision = st.slider("Precision", value=51, min_value=2, max_value=201) or 51
+
+    unit = st.selectbox("Unit",\
+        ("standard", "metric", "imperial"))
+
+    return (lat1, lon1, lat2, lon2, precision, unit)
 
 
-lat1 = st.number_input("Start Latitude,  decimal (from  -90 to  90)",
-    value= 28.148077255564807) or 28.148077255564807
-lon1 = st.number_input("Start Longitude, decimal (from -180 to 180)",
-    value= -81.84834377470216) or -81.84834377470216
-lat2 = st.number_input("End Latitude,    decimal (from  -90 to  90)",
-    value= 30.43504717384133) or 30.43504717384133
-lon2 = st.number_input("End Longitude,   decimal (from -180 to 180)",
-    value= -84.31783490345967) or -84.31783490345967
-
-precision = st.slider("Precision", value=51, min_value=2, max_value=201) or 51
-
-unit = st.selectbox("Unit",\
-    ("standard", "metric", "imperial"))
-
-
-if st.button("View Data"):
+# Reads and formats data from Open Weather Map
+def read_data():
     raw_data = []
 
     for i in range(precision):
@@ -41,12 +44,14 @@ if st.button("View Data"):
 
         url = "https://api.openweathermap.org/data/2.5/weather?"\
             f"lat={lat}&lon={lon}&format={format}&appid={owm_api_key}"
-        data = fetch_data(url)
-        raw_data.append((lat, lon, interpolation, data))
 
-    print("Raw Data:")
-    print(raw_data, sep="\n")
+        new_data = fetch_data(url)
+        raw_data.append((lat, lon, interpolation, new_data))
 
+    return raw_data
+
+
+def analyze_data(raw_data):
     interpolation_list = []
     cloud_coverage = []
     weather_descriptions = {}
@@ -105,7 +110,13 @@ if st.button("View Data"):
 
     st.write("Wind Info:")
     st.dataframe(pd.DataFrame(wind_info))
-    
 
-# Base URL in case I lose it:
-# "https://api.openweathermap.org/data/2.5/weather?lat={lat}&lon={lon}&appid={API key}"
+
+# Finds secret API key
+owm_api_key = os.getenv("OPEN_WEATHER_APP_API_KEY")
+
+lat1, lon1, lat2, lon2, precision, unit = upper_display()
+
+if st.button("View Data"):
+    raw_data = read_data()
+    analyze_data(raw_data)
